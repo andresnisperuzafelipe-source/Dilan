@@ -44,14 +44,14 @@ jobs:
 
       - name: Instalar dependencias y compilar web
         run: |
-          npm install
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run lint
           npm run build
           rm -rf dist/assets/aistudio
 
       - name: Empaquetar proyecto Android con Capacitor
         run: |
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           cat > capacitor.config.json << 'EOF'
           {
             "appId": "com.operacionhorizonte.fps",
