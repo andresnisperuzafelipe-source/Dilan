@@ -1,0 +1,6 @@
+{
+  "name": "Operación Horizonte",
+  "description": "Juego FPS táctico de mundo abierto en primera persona con armas equipables por el mapa, clima dinámico y configuración avanzada de gráficos, FPS y sensibilidad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
