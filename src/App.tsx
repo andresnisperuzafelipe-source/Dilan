@@ -64,6 +64,7 @@ export default function App() {
   const [mapOpen, setMapOpen] = useState(false);
   const [hud, setHud] = useState<HUDState | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => Boolean(document.fullscreenElement));
 
   const isTouchDevice = useMemo(() => detectIsTouchDevice(), []);
   const isMobileControls =
@@ -148,22 +149,79 @@ export default function App() {
     setHudEditorOpen(false);
   }, []);
 
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  const enterFullscreen = useCallback(() => {
+    try {
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) {
+          void el.requestFullscreen().catch(() => {});
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      }
+      const orient = screen.orientation as ScreenOrientation & {
+        lock?: (mode: string) => Promise<void>;
+      };
+      if (isMobileControls && orient?.lock) {
+        void orient.lock('landscape').catch(() => {});
+      }
+    } catch {
+      // ignore unsupported fullscreen/orientation restrictions
+    }
+  }, [isMobileControls]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    try {
+      const doc = document as Document & {
+        webkitExitFullscreen?: () => Promise<void> | void;
+      };
+      if (document.fullscreenElement) {
+        if (document.exitFullscreen) {
+          void document.exitFullscreen().catch(() => {});
+        } else if (doc.webkitExitFullscreen) {
+          doc.webkitExitFullscreen();
+        }
+      } else {
+        enterFullscreen();
+      }
+    } catch {
+      // ignore fullscreen errors
+    }
+  }, [enterFullscreen]);
+
   const handleStart = useCallback(() => {
     setTitleSettingsOpen(false);
     setBackpackOpen(false);
     setMapOpen(false);
+    enterFullscreen();
     engineRef.current?.startGame();
-  }, []);
+  }, [enterFullscreen]);
 
   const handleResume = useCallback(() => {
+    enterFullscreen();
     engineRef.current?.resumeGame();
-  }, []);
+  }, [enterFullscreen]);
 
   const handleRestart = useCallback(() => {
     setBackpackOpen(false);
     setMapOpen(false);
+    enterFullscreen();
     engineRef.current?.startGame();
-  }, []);
+  }, [enterFullscreen]);
 
   const handleMainMenu = useCallback(() => {
     setBackpackOpen(false);
@@ -186,7 +244,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative w-screen h-screen bg-stone-950 overflow-hidden">
+    <div className="relative w-screen h-dvh bg-stone-950 overflow-hidden">
       {/* Isolated WebGL Canvas Container */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
 
@@ -207,10 +265,12 @@ export default function App() {
         <TitleScreen
           settings={settings}
           isMobileActive={isMobileControls}
+          isFullscreen={isFullscreen}
           onStart={handleStart}
           onOpenSettings={() => setTitleSettingsOpen(true)}
           onOpenArmory={() => setArmoryOpen(true)}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
         />
       )}
 
@@ -219,8 +279,10 @@ export default function App() {
         <PauseSettingsModal
           mode="settings-only"
           settings={settings}
+          isFullscreen={isFullscreen}
           onUpdateSettings={handleUpdateSettings}
           onOpenHudEditor={() => setHudEditorOpen(true)}
+          onToggleFullscreen={handleToggleFullscreen}
           onClose={() => setTitleSettingsOpen(false)}
         />
       )}
@@ -313,11 +375,13 @@ export default function App() {
         <PauseSettingsModal
           mode={phase === 'gameover' ? 'gameover' : 'paused'}
           settings={settings}
+          isFullscreen={isFullscreen}
           kills={hud?.kills ?? 0}
           headshots={hud?.headshots ?? 0}
           wave={hud?.wave ?? 1}
           onUpdateSettings={handleUpdateSettings}
           onOpenHudEditor={() => setHudEditorOpen(true)}
+          onToggleFullscreen={handleToggleFullscreen}
           onResume={handleResume}
           onRestart={handleRestart}
           onMainMenu={handleMainMenu}

@@ -8,6 +8,8 @@ import {
 } from '../types/game';
 import {
   Gamepad2,
+  Maximize2,
+  Minimize2,
   Move,
   RotateCcw,
   SlidersHorizontal,
@@ -20,11 +22,13 @@ import {
 interface PauseSettingsModalProps {
   mode: 'settings-only' | 'paused' | 'gameover';
   settings: GameSettings;
+  isFullscreen?: boolean;
   kills?: number;
   headshots?: number;
   wave?: number;
   onUpdateSettings: (next: GameSettings) => void;
   onOpenHudEditor: () => void;
+  onToggleFullscreen?: () => void;
   onResume?: () => void;
   onRestart?: () => void;
   onMainMenu?: () => void;
@@ -58,11 +62,13 @@ const WEATHER_OPTS: Array<{ id: WeatherMode; label: string }> = [
 export const PauseSettingsModal: React.FC<PauseSettingsModalProps> = ({
   mode,
   settings,
+  isFullscreen = false,
   kills = 0,
   headshots = 0,
   wave = 1,
   onUpdateSettings,
   onOpenHudEditor,
+  onToggleFullscreen,
   onResume,
   onRestart,
   onMainMenu,
@@ -454,15 +460,31 @@ export const PauseSettingsModal: React.FC<PauseSettingsModalProps> = ({
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-stone-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.showFps}
-                onChange={(e) => update('showFps', e.target.checked)}
-                className="accent-amber-500 w-4 h-4"
-              />
-              <span>Mostrar contador de FPS en HUD</span>
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              {onToggleFullscreen && (
+                <button
+                  onClick={onToggleFullscreen}
+                  className="flex items-center gap-2 px-3 py-2 bg-stone-950 border border-stone-800 rounded text-xs text-stone-200 hover:border-amber-500/70 cursor-pointer"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4 text-amber-400" />
+                  )}
+                  <span>{isFullscreen ? 'Salir Pantalla Completa' : 'Pantalla Completa'}</span>
+                </button>
+              )}
+
+              <label className="flex items-center gap-2 text-xs text-stone-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.showFps}
+                  onChange={(e) => update('showFps', e.target.checked)}
+                  className="accent-amber-500 w-4 h-4"
+                />
+                <span>Mostrar contador de FPS en HUD</span>
+              </label>
+            </div>
           </div>
         </div>
 
